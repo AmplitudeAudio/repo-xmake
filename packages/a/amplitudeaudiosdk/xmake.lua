@@ -19,9 +19,38 @@ package("amplitudeaudiosdk")
 
   set_urls("https://github.com/AmplitudeAudio/sdk.git")
 
-  add_configs("shared", { description = "Build shared library.", default = true, type = "boolean" })
-
   add_versions("1.0.0", "develop")
+
+  on_load(function(package)
+    -- The definitions the library was built with: the public headers depend on them.
+    if not package:is_debug() then
+      package:add("defines", "AM_NO_ASSERTS", "AM_NO_MEMORY_STATS")
+    end
+
+    if not package:config("shared") then
+      package:add("deps", "lz4 ^1.9.4")
+
+      if package:is_plat("iphoneos", "android") then
+        package:add("defines", "AM_DYNAMIC_PLUGINS_UNSUPPORTED")
+      else
+        package:add("deps", "dylib ^3.0.1")
+      end
+
+      if package:is_plat("linux", "macosx", "iphoneos") then
+        package:add("syslinks", "pthread", "dl")
+      elseif package:is_plat("android") then
+        package:add("syslinks", "android", "log", "dl")
+      end
+
+      if package:is_plat("macosx", "iphoneos") then
+        package:add("frameworks", "Accelerate", "CoreAudio", "AudioToolbox", "CoreFoundation")
+      end
+
+      if package:is_plat("iphoneos") then
+        package:add("frameworks", "AVFoundation", "Foundation")
+      end
+    end
+  end)
 
   on_install(function(package)
     import("xmake.cpu", { rootdir = path.join(package:cachedir(), "source", "amplitudeaudiosdk") })

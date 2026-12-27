@@ -19,12 +19,16 @@ package("amplitude-plugin-flac")
 
   set_urls("https://github.com/AmplitudeAudio/plugin-flac.git")
 
-  add_configs("shared", { description = "Build shared library.", default = true, type = "boolean" })
-
   add_versions("0.5.0", "main")
+
+  on_load(function(package)
+    -- The game and the plugin must share one engine, linked the same way.
+    package:add("deps", "amplitudeaudiosdk", { debug = package:is_debug(), configs = { shared = package:config("shared") } })
+    package:add("deps", "libflac")
+  end)
 
   on_install(function(package)
     import("package.tools.xmake").install(package,
-      { kind = package:config("shared") and "shared" or "static", as_package = true })
+      { static_plugin = not package:config("shared"), as_package = true })
   end)
 package_end()
